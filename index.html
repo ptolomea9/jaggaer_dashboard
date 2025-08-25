@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Keyword Research Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter', 'Roboto', 'Helvetica Neue', Arial, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(10px);
+      border-radius: 24px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      overflow: hidden;
+      animation: slideUp 0.6s ease-out;
+    }
+
+    @keyframes slideUp {
+      from {
+        opacity: 0;
+        transform: translateY(30px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    header {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      padding: 32px 40px;
+      color: white;
+    }
+
+    h1 {
+      font-size: 32px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      margin-bottom: 8px;
+    }
+
+    .subtitle {
+      font-size: 16px;
+      opacity: 0.9;
+      font-weight: 400;
+    }
+
+    .stats-bar {
+      display: flex;
+      gap: 30px;
+      margin-top: 20px;
+      padding-top: 20px;
+      border-top: 1px solid rgba(255, 255, 255, 0.2);
+      flex-wrap: wrap;
+    }
+
+    .stat {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .stat-value {
+      font-size: 24px;
+      font-weight: 700;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      opacity: 0.8;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-top: 2px;
+    }
+
+    .chart-container {
+      padding: 30px;
+      position: relative;
+      height: 600px;
+    }
+
+    .controls {
+      padding: 20px 40px;
+      background: #f8f9fa;
+      border-top: 1px solid #e0e0e0;
+      display: flex;
+      gap: 15px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .control-btn {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 8px;
+      background: white;
+      color: #333;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+
+    .control-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+    }
+
+    .control-btn.active {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+    }
+
+    .search-box {
+      flex: 1;
+      min-width: 200px;
+      padding: 10px 16px;
+      border: 2px solid #e0e0e0;
+      border-radius: 8px;
+      font-size: 14px;
+      transition: border-color 0.3s ease;
+    }
+
+    .search-box:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+
+    footer {
+      padding: 20px 40px;
+      background: #f8f9fa;
+      color: #666;
+      font-size: 13px;
+      text-align: center;
+    }
+
+    .legend {
+      display: inline-flex;
+      gap: 20px;
+      margin-left: 20px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: #666;
+    }
+
+    .legend-color {
+      width: 12px;
+      height: 12px;
+      border-radius: 2px;
+    }
+
+    .tooltip {
+      position: absolute;
+      background: white;
+      border: 1px solid #667eea;
+      padding: 10px;
+      border-radius: 8px;
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+      pointer-events: none;
+      z-index: 1000;
+      display: none;
+      font-size: 13px;
+    }
+
+    .tooltip.show {
+      display: block;
+    }
+
+    .tooltip-title {
+      font-weight: 600;
+      margin-bottom: 5px;
+    }
+
+    .tooltip-value {
+      color: #667eea;
+      font-size: 16px;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🎯 Keyword Research Dashboard</h1>
+      <div class="subtitle">Interactive Search Volume Analysis by Category</div>
+      <div class="stats-bar">
+        <div class="stat">
+          <div class="stat-value" id="totalVolume">--</div>
+          <div class="stat-label">Total Volume</div>
+        </div>
+        <div class="stat">
+          <div class="stat-value" id="totalKeywords">--</div>
+          <div class="stat-label">Categories</div>
+        </div>
+        <div class="stat">
+          <div class="stat-value" id="avgVolume">--</div>
+          <div class="stat-label">Avg Volume</div>
+        </div>
+        <div class="stat">
+          <div class="stat-value" id="topCategory">--</div>
+          <div class="stat-label">Top Category</div>
+        </div>
+      </div>
+    </header>
+    
+    <div class="chart-container">
+      <canvas id="myChart"></canvas>
+    </div>
+    
+    <div class="controls">
+      <button class="control-btn active" id="btnOriginal">Original Order</button>
+      <button class="control-btn" id="btnDesc">Highest First</button>
+      <button class="control-btn" id="btnAsc">Lowest First</button>
+      <button class="control-btn" id="btnTop10">Top 10 Only</button>
+      <input type="text" class="search-box" id="searchBox" placeholder="🔍 Filter categories...">
+      <div class="legend">
+        <div class="legend-item">
+          <div class="legend-color" style="background: #667eea;"></div>
+          <span>High (>10k)</span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-color" style="background: #9b6eea;"></div>
+          <span>Medium (5k-10k)</span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-color" style="background: #c77eea;"></div>
+          <span>Low (<5k)</span>
+        </div>
+      </div>
+    </div>
+    
+    <footer>
+      💡 <strong>Tips:</strong> Hover over bars for details • Use controls to sort and filter • Click legend items to show/hide categories
+    </footer>
+  </div>
+
+  <div class="tooltip" id="customTooltip">
+    <div class="tooltip-title" id="tooltipTitle"></div>
+    <div class="tooltip-value" id="tooltipValue"></div>
+    <div id="tooltipRank"></div>
+  </div>
+
+  <script>
+    // Original data
+    const originalCategories = [
+      "Inventory Management Software","Automation","Automated Invoicing","Procure-to-Pay",
+      "Procurement General","E-Procurement","Supply Chain Collaboration","Contract Management",
+      "Source-to-Contract/Lifecycle","Spend Management","Sourcing","Category Management","Value Tracker",
+      "Supplier Intelligence","Supplier Management & Performance","Supplier Network","ESG Intelligence",
+      "Source-to-Pay","Embedded Intelligence & AI","AI","Security and Compliance","Connect","Catalyze",
+      "ERP Integration","AI in Procurement","Supplier Compliance","Direct Procurement","Spend Visibility",
+      "Sourcing Optimization","Cost Reduction","Procurement Profitability","Energy and Utilities",
+      "Public Sector","Retail","Consumer Packaged Goods","Manufacturing","Life Sciences and Pharmaceutical",
+      "Healthcare","Financial Services","Transportation & Logistics","Education","Elite and Pro Sports",
+      "Procurement","Information Technology","Supply Chain","Financial"
+    ];
+
+    const originalVolumes = [
+      18500,11500,8600,6900,6400,6100,5900,16700,9100,6000,5400,4900,13800,10500,1500,3200,1800,1000,800,700,
+      2700,2300,2000,1800,1600,1500,1400,1300,1200,1100,1000,900,800,750,700,650,600,550,500,450,400,4300,
+      6200,1800,1400
+    ];
+
+    let currentCategories = [...originalCategories];
+    let currentVolumes = [...originalVolumes];
+    let myChart = null;
+    let showTop10Only = false;
+
+    // Calculate and display stats
+    function updateStats() {
+      if (currentVolumes.length === 0) {
+        document.getElementById('totalVolume').textContent = '0';
+        document.getElementById('totalKeywords').textContent = '0';
+        document.getElementById('avgVolume').textContent = '0';
+        document.getElementById('topCategory').textContent = 'N/A';
+        return;
+      }
+      
+      const total = currentVolumes.reduce((a, b) => a + b, 0);
+      const avg = Math.round(total / currentVolumes.length);
+      const maxIndex = currentVolumes.indexOf(Math.max(...currentVolumes));
+      
+      document.getElementById('totalVolume').textContent = total.toLocaleString();
+      document.getElementById('totalKeywords').textContent = currentVolumes.length;
+      document.getElementById('avgVolume').textContent = avg.toLocaleString();
+      
+      const topCat = currentCategories[maxIndex];
+      if (topCat) {
+        document.getElementById('topCategory').textContent = topCat.length > 15 ? topCat.substring(0, 12) + '...' : topCat;
+      } else {
+        document.getElementById('topCategory').textContent = 'N/A';
+      }
+    }
+
+    // Create gradient colors based on volume
+    function getColors(volumes) {
+      return volumes.map(v => {
+        if (v > 10000) return 'rgba(102, 126, 234, 0.8)';
+        if (v > 5000) return 'rgba(155, 110, 234, 0.8)';
+        return 'rgba(199, 126, 234, 0.8)';
+      });
+    }
+
+    // Create the chart
+    function createChart() {
+      const ctx = document.getElementById('myChart').getContext('2d');
+      
+      // Destroy existing chart if it exists
+      if (myChart) {
+        myChart.destroy();
+      }
+
+      // Handle empty data
+      if (currentCategories.length === 0 || currentVolumes.length === 0) {
+        // Clear the canvas and show a message
+        ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+        ctx.font = '20px -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Arial';
+        ctx.fillStyle = '#999';
+        ctx.textAlign = 'center';
+        ctx.fillText('No data matches your search criteria', ctx.canvas.width / 2, ctx.canvas.height / 2);
+        return;
+      }
+
+      // Prepare data
+      let displayCategories = [...currentCategories];
+      let displayVolumes = [...currentVolumes];
+      
+      if (showTop10Only) {
+        const combined = displayCategories.map((cat, i) => ({
+          category: cat,
+          volume: displayVolumes[i]
+        })).sort((a, b) => b.volume - a.volume).slice(0, 10);
+        
+        displayCategories = combined.map(item => item.category);
+        displayVolumes = combined.map(item => item.volume);
+      }
+
+      const colors = getColors(displayVolumes);
+      
+      myChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: displayCategories,
+          datasets: [{
+            label: 'Search Volume',
+            data: displayVolumes,
+            backgroundColor: colors,
+            borderColor: colors.map(c => c.replace('0.8', '1')),
+            borderWidth: 1,
+            borderRadius: 4,
+            hoverBackgroundColor: colors.map(c => c.replace('0.8', '1')),
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: {
+            duration: 750,
+            easing: 'easeOutQuart'
+          },
+          interaction: {
+            mode: 'index',
+            intersect: false
+          },
+          plugins: {
+            legend: {
+              display: false
+            },
+            tooltip: {
+              enabled: true,
+              backgroundColor: 'white',
+              titleColor: '#333',
+              bodyColor: '#666',
+              borderColor: '#667eea',
+              borderWidth: 1,
+              padding: 12,
+              cornerRadius: 8,
+              displayColors: false,
+              callbacks: {
+                title: function(context) {
+                  return context[0].label;
+                },
+                label: function(context) {
+                  const value = context.parsed.y;
+                  const rank = [...originalVolumes].sort((a, b) => b - a).indexOf(value) + 1;
+                  return [
+                    'Volume: ' + value.toLocaleString(),
+                    'Rank: #' + rank + ' of ' + originalVolumes.length
+                  ];
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: {
+                display: false
+              },
+              ticks: {
+                autoSkip: false,
+                maxRotation: 45,
+                minRotation: 45,
+                font: {
+                  size: 11
+                },
+                color: '#666'
+              }
+            },
+            y: {
+              beginAtZero: true,
+              grid: {
+                color: 'rgba(0, 0, 0, 0.05)',
+                drawBorder: false
+              },
+              ticks: {
+                font: {
+                  size: 11
+                },
+                color: '#666',
+                callback: function(value) {
+                  return value.toLocaleString();
+                }
+              }
+            }
+          },
+          onHover: (event, activeElements) => {
+            ctx.canvas.style.cursor = activeElements.length > 0 ? 'pointer' : 'default';
+          }
+        }
+      });
+    }
+
+    // Sort functionality
+    function sortData(order) {
+      // Remove active class from all sort buttons
+      document.getElementById('btnOriginal').classList.remove('active');
+      document.getElementById('btnDesc').classList.remove('active');
+      document.getElementById('btnAsc').classList.remove('active');
+      document.getElementById('btnTop10').classList.remove('active');
+      
+      showTop10Only = false;
+      
+      if (order === 'default') {
+        currentCategories = [...originalCategories];
+        currentVolumes = [...originalVolumes];
+        document.getElementById('btnOriginal').classList.add('active');
+      } else if (order === 'top10') {
+        showTop10Only = true;
+        document.getElementById('btnTop10').classList.add('active');
+      } else {
+        const combined = currentCategories.map((cat, i) => ({
+          category: cat,
+          volume: currentVolumes[i]
+        }));
+        
+        combined.sort((a, b) => {
+          return order === 'desc' ? b.volume - a.volume : a.volume - b.volume;
+        });
+        
+        currentCategories = combined.map(item => item.category);
+        currentVolumes = combined.map(item => item.volume);
+        
+        if (order === 'desc') {
+          document.getElementById('btnDesc').classList.add('active');
+        } else {
+          document.getElementById('btnAsc').classList.add('active');
+        }
+      }
+      
+      createChart();
+      updateStats();
+    }
+
+    // Filter functionality
+    function filterData(searchTerm) {
+      if (!searchTerm) {
+        currentCategories = [...originalCategories];
+        currentVolumes = [...originalVolumes];
+      } else {
+        const filtered = originalCategories.map((cat, i) => ({
+          category: cat,
+          volume: originalVolumes[i]
+        })).filter(item => 
+          item.category.toLowerCase().includes(searchTerm.toLowerCase())
+        );
+        
+        currentCategories = filtered.map(item => item.category);
+        currentVolumes = filtered.map(item => item.volume);
+      }
+      
+      createChart();
+      updateStats();
+    }
+
+    // Event listeners
+    document.getElementById('btnOriginal').addEventListener('click', function() {
+      sortData('default');
+    });
+
+    document.getElementById('btnDesc').addEventListener('click', function() {
+      sortData('desc');
+    });
+
+    document.getElementById('btnAsc').addEventListener('click', function() {
+      sortData('asc');
+    });
+
+    document.getElementById('btnTop10').addEventListener('click', function() {
+      sortData('top10');
+    });
+
+    document.getElementById('searchBox').addEventListener('input', function(e) {
+      filterData(e.target.value);
+    });
+
+    // Initialize
+    window.addEventListener('DOMContentLoaded', function() {
+      // Reset to original data on load
+      currentCategories = [...originalCategories];
+      currentVolumes = [...originalVolumes];
+      createChart();
+      updateStats();
+    });
+  </script>
+</body>
+</html>
